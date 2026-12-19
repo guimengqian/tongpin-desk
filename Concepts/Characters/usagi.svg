@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="560" viewBox="0 0 560 560">
+<defs/><g stroke="#493027" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+<g id="tail"/>
+<g id="back-ear"><path fill="#fff3ca" d="M279 178 Q270 115 277 47 Q280 17 294 20 Q325 24 330 85 Q334 137 317 179Z"/><path fill="#ffb9cd" stroke="none" d="M290 47 Q292 29 302 45 Q319 79 318 116 Q316 148 308 164 L290 165 Q288 110 290 47Z"/></g>
+<g id="near-ear"><path fill="#fff3ca" d="M215 179 Q196 137 204 76 Q209 31 224 23 Q240 14 248 42 Q256 111 246 173Z"/><path fill="#ffb9cd" stroke="none" d="M218 75 Q222 42 230 38 Q239 35 239 64 L237 153 Q235 168 221 171 Q210 124 218 75Z"/></g>
+<g id="body"><path fill="#fff3ca" d="M167 336 Q147 373 164 424 Q181 471 234 484 L241 510 Q246 528 256 520 Q261 518 260 506 L263 494 Q266 490 269 495 L270 516 Q274 534 285 524 Q291 519 288 505 L290 486 Q352 481 382 440 Q411 399 394 340Z"/><path id="body-left-arm" fill="#fff3ca" d="M159 367 Q143 358 144 378 L145 397 Q150 416 163 400 L165 385"/><path id="body-right-arm" fill="#fff3ca" d="M397 367 Q413 359 414 379 L414 398 Q409 416 397 401 L394 385"/></g>
+<g id="head"><path stroke="none" fill="#fff3ca" d="M148 363 Q104 332 107 272 Q106 209 157 178 Q191 157 218 164 Q251 170 278 163 Q324 157 357 177 Q417 204 432 261 Q446 324 403 365 Q358 398 274 397 Q189 395 148 363Z"/>
+<path fill="none" d="M148 363 Q104 332 107 272 Q106 209 157 178 Q191 159 211 164 M319 165 Q341 167 357 177 Q417 204 432 261 Q446 324 403 365"/>
+<g id="open-eyes"><path fill="none" stroke-width="4" d="M181 249 Q189 216 225 213 M307 213 Q341 211 355 249"/>
+<g id="left-pupil"><circle cx="223" cy="282" r="16" fill="#493027" stroke="none"/><ellipse cx="223" cy="277" rx="8" ry="6" fill="#fffdf8" stroke="none"/><path d="M215 289 Q223 295 231 289" fill="none" stroke="#fffdf8" stroke-width="4"/></g>
+<g id="right-pupil"><circle cx="321" cy="282" r="16" fill="#493027" stroke="none"/><ellipse cx="321" cy="277" rx="8" ry="6" fill="#fffdf8" stroke="none"/><path d="M313 289 Q321 295 329 289" fill="none" stroke="#fffdf8" stroke-width="4"/></g></g>
+<ellipse cx="178" cy="315" rx="29" ry="20" fill="#ffb9cd" stroke="none"/><ellipse cx="368" cy="315" rx="29" ry="20" fill="#ffb9cd" stroke="none"/>
+<path fill="none" stroke-width="5" d="M161 308 l-3 13 M173 306 l-3 13 M186 306 l-3 13 M198 309 l-3 12 M350 308 l-3 13 M362 306 l-3 13 M375 306 l-3 13 M387 309 l-3 12"/>
+<g id="mouth"><path fill="none" stroke-width="5" d="M252 309 Q252 326 268 317 Q271 311 273 307 Q273 326 289 317 M268 321 Q266 340 280 340"/></g></g>
+<g id="signature-paw"><path fill="#fff3ca" d="M395 391 Q421 395 430 370 L435 348 Q437 334 427 333 Q416 331 414 346 L408 363 Q405 367 397 366"/></g>
+</g></svg>

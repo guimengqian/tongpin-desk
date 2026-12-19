@@ -1,0 +1,32 @@
+[
+  {
+    "scene": "disco",
+    "state": "墨镜蹦迪 · 点我换节奏 · 停爪思考",
+    "focus_preserved": true
+  },
+  {
+    "scene": "swim",
+    "state": "泳圈划水 · 点我拍水花 · 停爪思考",
+    "focus_preserved": true
+  },
+  {
+    "scene": "slack",
+    "state": "偷刷手机 · 点我查岗 · 敲键盘",
+    "focus_preserved": true
+  },
+  {
+    "scene": "lounge",
+    "state": "瘫椅摆烂 · 点我晃一晃 · 停爪思考",
+    "focus_preserved": true
+  },
+  {
+    "scene": "snack",
+    "state": "吃瓜看戏 · 点我咬一口 · 停爪思考",
+    "focus_preserved": true
+  },
+  {
+    "scene": "meltdown",
+    "state": "自动跟随 · 停爪思考",
+    "focus_preserved": true
+  }
+]

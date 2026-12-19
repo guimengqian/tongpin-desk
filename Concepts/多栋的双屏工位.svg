@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="960" viewBox="0 0 1280 960">
+  <defs>
+    <clipPath id="glass"><path d="M823 334 L1127 286 L1127 500 L823 510Z"/></clipPath>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <g fill="#453c38" opacity=".11">
+      <ellipse cx="1019" cy="586" rx="100" ry="12"/>
+      <ellipse cx="1104" cy="692" rx="124" ry="14"/>
+      <ellipse cx="155" cy="880" rx="46" ry="10"/>
+      <ellipse cx="529" cy="906" rx="303" ry="14"/>
+      <ellipse cx="520" cy="743" rx="158" ry="13"/>
+    </g>
+    <g transform="translate(39 0)" id="monitor" stroke="#433c39" stroke-width="7">
+      <path fill="#e3dfd6" d="M937 507 L986 505 L988 554 L1039 565 Q1051 568 1045 575 L985 587 Q977 589 965 586 L902 575 Q894 570 902 565 L942 554Z"/>
+      <path fill="#fffcf6" stroke-width="4" d="M902 566 L943 556 Q964 563 986 556 L1042 567 L977 579Z"/>
+      <path fill="#b9b7b1" stroke-width="4" d="M939 510 L980 509 L980 525 L940 529Z"/>
+      <path fill="#c6c5bf" d="M812 329 Q813 319 827 316 L1128 262 Q1145 260 1153 271 L1153 508 Q1153 521 1138 524 L824 535 Q810 535 810 522Z"/>
+      <path fill="#faf8ee" d="M806 328 Q806 319 821 317 L1121 265 Q1137 262 1137 277 L1137 502 Q1137 517 1125 518 L820 529 Q806 530 806 517Z"/>
+      <path fill="#bfd7d7" stroke-width="4" d="M820 333 L1129 282 L1129 502 L820 513Z"/>
+      <g clip-path="url(#glass)" stroke="none">
+        <path fill="#f5e8d1" d="M810 458 Q900 409 973 448 T1140 399 L1140 525 L810 525Z"/>
+        <path fill="#a6beba" d="M810 486 Q910 443 999 470 T1140 453 L1140 525 L810 525Z"/>
+        <ellipse cx="1046" cy="370" rx="28" ry="30" fill="#ffe8a9"/>
+        <path fill="#ebf4ee" d="M856 377 q2 -6 9 -6 q3 -13 13 -13 q11 -2 14 7 q13 -2 15 7Z"/>
+      </g>
+      <path fill="none" stroke="#aaa59c" stroke-width="3" d="M958 518 L981 517"/>
+    </g>
+    <g id="laptop" stroke="#49433f" stroke-width="6">
+      <!-- The keyboard projects toward the dog. The sticker faces the viewer. -->
+      <path fill="#adafba" d="M939 641 L1094 606 L1237 640 L1088 689 Q1077 693 1067 690 L934 657 Q922 652 927 646Z"/>
+      <path fill="#f8f7f1" d="M932 638 L1081 602 L1235 632 L1087 677 Q1078 680 1070 677 L931 650 Q922 648 932 638Z"/>
+      <path fill="#c3c5cf" stroke="#777581" stroke-width="3" d="M984 633 L1083 610 L1177 630 L1081 654Z"/>
+      <path fill="none" stroke="#f9f7f3" stroke-width="3.5" d="M997 635 L1095 613 M1019 640 L1116 618 M1041 646 L1139 623"/>
+      <path fill="#e3e0e2" stroke="#b1acb1" stroke-width="2.5" d="M969 645 L997 638 L1032 646 L1008 653Z"/>
+      <path fill="#e4e1eb" d="M1074 670 L1097 545 Q1099 535 1109 532 L1215 499 Q1228 495 1226 511 L1207 635 Q1205 644 1197 647 L1084 680 Q1073 682 1074 670Z"/>
+      <path d="M1084 659 L1106 549 Q1107 543 1114 541 L1213 511" fill="none" stroke="#fffdf8" stroke-width="4"/>
+      <ellipse cx="1150" cy="592" rx="11" ry="13" fill="#f6f4f7" stroke="none"/>
+    </g>
+    <g transform="translate(0 27)" id="keyboard" stroke="#39353a" stroke-width="6">
+      <path fill="#625d63" d="M262 750 Q264 742 278 742 L790 742 Q805 742 809 749 L836 851 Q841 877 823 880 L238 880 Q220 880 223 862Z"/>
+      <path fill="#f3efea" d="M260 747 Q263 739 275 739 L792 739 Q803 739 807 748 L835 849 Q839 861 826 863 L235 863 Q223 863 226 852Z"/>
+      <!-- Keycaps are projected onto this face by prepare_art.py. -->
+      <g id="keycaps"/>
+      <path d="M242 870 L818 870" stroke="#a8a09e" fill="none" stroke-width="3"/>
+    </g>
+    <g id="mouse" transform="translate(0 24) rotate(14 154 802)" stroke="#383439" stroke-width="6">
+      <path fill="#c5c5c8" d="M112 813 Q113 766 137 745 Q168 724 188 750 Q205 777 194 822 Q184 857 156 863 Q117 869 112 833Z"/>
+      <path fill="#fefdf9" d="M111 803 Q112 764 138 742 Q164 725 184 744 Q203 762 193 805 Q186 834 164 849 Q140 862 122 845 Q109 831 111 803Z"/>
+      <path d="M155 739 L155 760" stroke="#b3b0ae" fill="none" stroke-width="3"/>
+      <rect x="148" y="756" width="14" height="27" rx="7" fill="#ffda84" stroke="#826a55" stroke-width="3"/>
+      <path d="M179 822 Q173 837 163 841" stroke="#e4e0dd" fill="none" stroke-width="3.5"/>
+    </g>
+  </g>
+</svg>

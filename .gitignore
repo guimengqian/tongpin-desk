@@ -1,0 +1,26 @@
+# Generated builds and local release archives
+/build/
+/dist/
+
+# Local review history, screenshots and backups
+/.impeccable/
+
+# macOS and editor files
+.DS_Store
+._*
+*.swp
+*.swo
+*~
+
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local credentials and runtime data
+.env
+.env.*
+!.env.example
+*.pem
+*.key

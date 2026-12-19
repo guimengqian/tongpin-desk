@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="560" viewBox="0 0 560 560">
+<defs>
+<radialGradient id="nailong-skin" cx="32%" cy="24%" r="86%"><stop offset="0" stop-color="#fff18a"/><stop offset=".48" stop-color="#ffe15b"/><stop offset=".83" stop-color="#ffce3c"/><stop offset="1" stop-color="#efad27"/></radialGradient>
+<radialGradient id="nailong-belly" cx="39%" cy="30%" r="78%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".65" stop-color="#fff0bd"/><stop offset="1" stop-color="#ffe397"/></radialGradient>
+<linearGradient id="nailong-iris" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0" stop-color="#345b27"/><stop offset=".6" stop-color="#64a749"/><stop offset="1" stop-color="#a4ce6a"/></linearGradient>
+<linearGradient id="nailong-mouth" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0" stop-color="#342323"/><stop offset="1" stop-color="#60322e"/></linearGradient>
+</defs>
+<g stroke="#d9a333" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+<g id="tail"><path fill="url(#nailong-skin)" d="M385 453 Q420 455 447 428 Q452 417 447 413 Q438 410 428 421 Q410 436 386 431Z"/></g>
+<g id="back-ear"/><g id="near-ear"/>
+<g id="body">
+<path fill="url(#nailong-skin)" d="M201 300 C172 327 168 371 170 408 Q171 445 184 477 L182 500 Q181 519 199 525 Q222 532 246 523 L251 501 Q290 510 332 499 L339 519 Q358 532 390 523 Q404 519 400 500 L399 477 Q419 425 414 380 Q411 335 382 300Z"/>
+<path fill="url(#nailong-belly)" stroke="none" d="M290 333 C249 332 213 372 211 416 C209 461 238 484 290 484 C345 484 372 458 370 415 C368 369 334 332 290 333Z"/>
+<g id="body-left-arm"><path fill="url(#nailong-skin)" d="M182 350 Q157 350 150 376 Q144 394 157 407 Q171 419 184 405 Q194 394 192 379"/><g fill="#97734e" stroke="none"><ellipse cx="154" cy="391" rx="4" ry="5" transform="rotate(-24 154 391)"/><ellipse cx="162" cy="403" rx="4" ry="5" transform="rotate(-24 162 403)"/></g></g>
+<path id="body-right-arm" fill="url(#nailong-skin)" d="M397 350 Q422 355 432 378 Q438 397 424 408 Q411 418 398 405 Q391 397 389 381"/>
+<g fill="#97734e" stroke="none"><ellipse cx="193" cy="520" rx="6" ry="5"/><ellipse cx="210" cy="524" rx="7" ry="5.5"/><ellipse cx="228" cy="523" rx="6" ry="5"/><ellipse cx="350" cy="522" rx="6" ry="5"/><ellipse cx="369" cy="525" rx="7" ry="5.5"/><ellipse cx="389" cy="520" rx="6" ry="5"/></g>
+</g>
+<g id="head">
+<path fill="url(#nailong-skin)" d="M150 210 C150 149 174 103 219 83 C262 64 314 73 353 98 C395 125 414 173 410 224 C407 274 388 305 351 321 C315 336 267 334 225 320 C177 304 149 265 150 210Z"/>
+<path fill="#fff7b4" opacity=".17" stroke="none" d="M174 175 C181 128 210 96 249 89 Q277 84 299 89 C252 90 221 110 204 139 Q187 166 183 192 Q170 197 174 175Z"/>
+<g id="open-eyes">
+<ellipse cx="226" cy="190" rx="31" ry="34" fill="#efdc7b" stroke="none"/><ellipse cx="341" cy="201" rx="25" ry="29" fill="#efdc7b" stroke="none"/>
+<g id="left-pupil"><ellipse cx="227" cy="190" rx="27" ry="30" fill="url(#nailong-iris)" stroke="#7c9747" stroke-width="2"/><ellipse cx="228" cy="190" rx="21.5" ry="24.5" fill="#101d14" stroke="none"/><ellipse cx="220" cy="180" rx="6" ry="7" fill="#fffef0" stroke="none"/><circle cx="237" cy="204" r="2.5" fill="#bcd99b" stroke="none"/></g>
+<g id="right-pupil"><ellipse cx="342" cy="201" rx="21.5" ry="25" fill="url(#nailong-iris)" stroke="#7c9747" stroke-width="1.8"/><ellipse cx="343" cy="201" rx="17" ry="20" fill="#101d14" stroke="none"/><ellipse cx="337" cy="192" rx="4.5" ry="5.5" fill="#fffef0" stroke="none"/><circle cx="350" cy="212" r="2" fill="#bcd99b" stroke="none"/></g>
+</g>
+<g id="mouth"><path fill="url(#nailong-mouth)" stroke="#bd8a32" stroke-width="2" d="M233 253 Q278 263 332 263 C325 293 302 301 277 296 C252 292 239 278 233 253Z"/><path fill="#fff9dd" stroke="none" d="M235 254 Q279 263 330 264 L326 272 Q277 272 240 263Z"/><path fill="#a85d4b" opacity=".55" stroke="none" d="M269 291 Q287 281 308 291 Q290 300 269 291Z"/><path fill="none" stroke="#f4c34a" stroke-width="3" d="M229 251 q-2 5 1 9 M333 260 q4 3 3 8"/></g>
+</g>
+<g id="signature-paw"><path fill="url(#nailong-skin)" d="M398 387 Q424 387 438 366 Q452 348 445 331 Q439 315 426 316 Q411 317 414 333 L419 347 Q410 359 397 361"/><ellipse cx="431" cy="339" rx="12" ry="17" fill="#efb28d" stroke="none" transform="rotate(-22 431 339)"/><g fill="#97734e" stroke="none"><ellipse cx="416" cy="328" rx="4.5" ry="6" transform="rotate(-27 416 328)"/><ellipse cx="427" cy="321" rx="4.5" ry="6" transform="rotate(-17 427 321)"/><ellipse cx="439" cy="326" rx="4.5" ry="6" transform="rotate(-6 439 326)"/></g></g>
+</g></svg>
