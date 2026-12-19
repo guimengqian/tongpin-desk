@@ -1,10 +1,17 @@
 #import "VisitPanel.h"
 #import "Characters.h"
+#import "VisitStage.h"
 #import <CoreGraphics/CoreGraphics.h>
 #include <cassert>
 
 @interface BDVisitPanel (Testing)
 - (void)showCompose;
+- (void)showInbox;
+- (void)claimGuest:(NSButton *)sender;
+- (void)playGuest:(NSButton *)sender;
+- (void)peaceGuest:(NSButton *)sender;
+- (void)tickStage;
+- (void)replyGuest:(NSButton *)sender;
 - (void)refresh;
 - (void)controls;
 - (void)sendNearby:(id)sender;
@@ -21,6 +28,7 @@
 @interface VisitBackgroundPanel : BDVisitPanel @end
 @implementation VisitBackgroundPanel
 - (void)showCompose { [[self valueForKey:@"compose"] orderBack:nil]; }
+- (void)showInbox { [[self valueForKey:@"inboxWindow"] orderBack:nil]; }
 @end
 @interface VisitFakeNearby : BDNearbyVisits
 @property(nonatomic) NSArray *fixturePeers;
@@ -53,6 +61,7 @@
 }
 - (NSString *)sendVisit:(NSDictionary *)p toPeer:(NSString *)peer{if(_failSend){_fixtureStatus=@"模拟发送失败";if(self.changed)self.changed();return nil;}[_sent addObject:p];[_sentPeers addObject:peer];[_fixtureLedger sentVisit:p peer:peer now:NSDate.date.timeIntervalSince1970];_fixtureStatus=@"宠物已出发（模拟）";if(self.changed)self.changed();return p[@"id"];}
 - (void)receipt:(NSString *)kind visit:(NSString *)identifier peer:(NSString *)peer{[_receipts addObject:@{@"kind":kind,@"id":identifier,@"peer":peer}];}
+- (void)result:(NSString *)result visit:(NSString *)identifier peer:(NSString *)peer{[_receipts addObject:@{@"kind":@"played",@"result":result,@"id":identifier,@"peer":peer}];}
 - (void)answerInvitation:(BOOL)accept{_accepted=@(accept);_fixtureInvitation=nil;}
 @end
 static id get(id obj,NSString *key){return [obj valueForKey:key];}
@@ -114,7 +123,8 @@ int main(int argc,const char **argv){@autoreleasepool{
     id savedName=[NSUserDefaults.standardUserDefaults objectForKey:@"BeagleDesk.VisitName"],savedEnabled=[NSUserDefaults.standardUserDefaults objectForKey:@"BeagleDesk.VisitEnabled"];
     [NSUserDefaults.standardUserDefaults removeObjectForKey:@"BeagleDesk.VisitEnabled"];
     discoveryLossRegression();
-    VisitFakeNearby *nearby=[VisitFakeNearby new];VisitBackgroundPanel *panel=[[VisitBackgroundPanel alloc] initWithNearby:nearby];[get(panel,@"timer") invalidate];assert(!nearby.enabled);
+    NSString *suite=[@"BDVisitReview." stringByAppendingString:NSUUID.UUID.UUIDString];NSUserDefaults *defaults=[[NSUserDefaults alloc] initWithSuiteName:suite];
+    VisitFakeNearby *nearby=[VisitFakeNearby new];VisitBackgroundPanel *panel=[[VisitBackgroundPanel alloc] initWithNearby:nearby defaults:defaults];[get(panel,@"timer") invalidate];assert(!nearby.enabled);
     [panel open];NSWindow *compose=get(panel,@"compose");NSTextView *input=get(panel,@"input");NSTextField *name=get(panel,@"name");name.stringValue=@"我（模拟测试）";[panel controls];assert(![get(panel,@"send") isEnabled]&&!compose.keyWindow&&!NSApp.active);snap(compose,shots,@"compose-empty");
     nearby.fixtureEnabled=YES;nearby.fixturePeers=@[@{@"id":@"test-peer-A",@"name":@"朋友的 Mac（模拟）",@"state":@"connected"}];nearby.fixtureStatus=@"朋友的 Mac 已接待（模拟）";[panel refresh];
     input.string=@"下班一起吃饭？我带着小骨头来催你啦。";[panel controls];assert([get(panel,@"send") isEnabled]);snap(compose,shots,@"compose-connected");
@@ -159,11 +169,32 @@ int main(int argc,const char **argv){@autoreleasepool{
     NSDictionary *q=packet(@"nailong",@"swim",@"锁屏排队带话（模拟）");[BDVisitEncode(q) writeToURL:url atomically:YES];[panel setLocked:YES];[panel openVisitURL:url];assert(guests.count==0);[panel setLocked:NO];assert(guests.count==1);[panel home:homeButton(guests.firstObject)];
     for(int i=0;i<3;i++)assert([panel showGuest:packet(@"dong",@"desk",@"三位来访测试（模拟）") peer:@"test-peer-A"]);assert(![panel showGuest:p peer:@"test-peer-B"]);for(id v in [guests copy])[panel home:homeButton(v)];
     NSDictionary *expired=BDVisitCreate(@"朋友（模拟）",@"dong",@"desk",@"已过期带话",NSDate.date.timeIntervalSince1970-901,nil);[BDVisitEncode(expired) writeToURL:url atomically:YES];[panel openVisitURL:url];NSWindow *notice=get(panel,@"noticeWindow");assert(guests.count==0&&notice.visible&&!notice.canBecomeKeyWindow&&!compose.visible);snap(notice,shots,@"passive-error");
+    // The encounter is anchored to the real host rectangle, not an unrelated card.
+    NSScreen *screen=NSScreen.screens.firstObject;assert(screen);NSRect visible=screen.visibleFrame;
+    __block NSRect hostFrame=NSMakeRect(NSMaxX(visible)-210,NSMinY(visible)+160,150,112.5);__block BOOL covered=NO;
+    NSImage *hostImage=[[NSImage alloc] initWithContentsOfFile:[[NSFileManager.defaultManager currentDirectoryPath] stringByAppendingPathComponent:@"Resources/DeskArt/neutral.png"]];assert(hostImage);
+    panel.petPresentation=^{return @{@"frame":[NSValue valueWithRect:hostFrame],@"image":hostImage,@"character":@"dong"};};panel.hostCovered=^(BOOL value){covered=value;};
+    NSDictionary *giftPacket=BDVisitCreateEncounter(@"朋友（模拟）",@"dong",@"fight",@"来打一架，打完喝咖啡！",@"coffee",@"duel",NSDate.date.timeIntervalSince1970,nil);
+    assert([panel showGuest:giftPacket peer:@"test-peer-A"]);g=guests.lastObject;NSWindow *stage=get(panel,@"stageWindow");BDVisitStageView *stageView=get(panel,@"stageView");
+    assert(covered&&stage.visible&&stage.ignoresMouseEvents&&!stage.canBecomeKeyWindow&&!stage.keyWindow&&stageView.hostFightFrames.count==8);
+    assert(NSContainsRect(visible,stage.frame));stageView.age=.8;[stageView setNeedsDisplay:YES];assert([stageView.phase isEqual:@"灯光进场"]);snap(stage,shots,@"meeting-arrival");
+    stageView.age=3.4;[stageView setNeedsDisplay:YES];assert([stageView.phase isEqual:@"见面"]);snap(stage,shots,@"meeting-duel");
+    hostFrame.origin.x-=30;[panel tickStage];assert(fabs(NSMinX(stageView.hostRect)+NSMinX(stage.frame)-NSMinX(hostFrame))<.1);
+    [panel peaceGuest:get(g,@"peace")];assert(stageView.peace);stageView.age=5.7;[stageView setNeedsDisplay:YES];snap(stage,shots,@"meeting-peace");
+    [panel setValue:@(NSProcessInfo.processInfo.systemUptime-8.6) forKey:@"stageSince"];[panel tickStage];assert(!covered&&!stage.visible&&[nearby.receipts.lastObject[@"result"] isEqual:@"peace"]);
+    NSUInteger receipts=nearby.receipts.count;[panel claimGuest:get(g,@"giftButton")];assert([nearby.receipts.lastObject[@"kind"] isEqual:@"gifted"]);[panel claimGuest:get(g,@"giftButton")];assert(nearby.receipts.count==receipts+1);
+    [panel openInbox];assert(![(NSWindow *)get(panel,@"inboxWindow") isKeyWindow]);snap(get(panel,@"inboxWindow"),shots,@"inbox-gift");
+    input.string=@"";[panel replyGuest:get(g,@"reply")];assert([input.string containsString:@"收到你的留言"]&&nearby.sent.count==3&&[[get(panel,@"gift") selectedItem].representedObject isEqual:@"coffee"]);
+    NSPopUpButton *encounters=get(g,@"encounters");[encounters selectItemAtIndex:2];[panel playGuest:get(g,@"play")];assert(covered);stageView.age=4;[stageView setNeedsDisplay:YES];snap(stage,shots,@"meeting-crown");
+    stageView.reducedMotion=YES;[stageView setNeedsDisplay:YES];snap(stage,shots,@"meeting-reduced-motion");[panel setLocked:YES];assert(!covered&&!stage.visible);[panel setLocked:NO];[panel home:homeButton(g)];
+    NSDictionary *cookie=BDVisitCreateEncounter(@"朋友（模拟）",@"nailong",@"desk",@"饼干送到",@"cookie",@"paw",NSDate.date.timeIntervalSince1970,nil);assert([panel showGuest:cookie peer:@"test-peer-A"]);g=guests.lastObject;[panel setValue:@(NSProcessInfo.processInfo.systemUptime-8.6) forKey:@"stageSince"];[panel tickStage];[panel claimGuest:get(g,@"giftButton")];assert([get(get(g,@"view"),@"frames") count]==1&&[get(get(g,@"view"),@"eating") boolValue]);snap(get(g,@"window"),shots,@"guest-cookie");[panel home:homeButton(g)];
+    BDVisitInbox *archive=[[BDVisitInbox alloc] initWithDefaults:defaults];assert(archive.entries.count>0&&archive.unreadCount>0&&!([archive targetForKey:archive.entries.firstObject[@"key"]]));
+    [defaults removePersistentDomainForName:suite];
     assert([BDCharacterID() isEqual:localCharacter]);
     nearby.fixturePeers=@[aNear];[panel refresh];input.string=@"退出不自动发送（模拟）";[panel controls];[panel sendNearby:nil];assert(get(panel,@"pendingPacket"));[panel shutdown];assert(!get(panel,@"pendingPacket")&&input.string.length);
     [NSUserDefaults.standardUserDefaults setBool:NO forKey:@"BeagleDesk.VisitEnabled"];VisitFakeNearby *disabled=[VisitFakeNearby new];VisitBackgroundPanel *off=[[VisitBackgroundPanel alloc] initWithNearby:disabled];assert(!disabled.enabled);[off shutdown];
     if(savedEnabled)[NSUserDefaults.standardUserDefaults setObject:savedEnabled forKey:@"BeagleDesk.VisitEnabled"];else [NSUserDefaults.standardUserDefaults removeObjectForKey:@"BeagleDesk.VisitEnabled"];
     if(savedName)[NSUserDefaults.standardUserDefaults setObject:savedName forKey:@"BeagleDesk.VisitName"];else [NSUserDefaults.standardUserDefaults removeObjectForKey:@"BeagleDesk.VisitName"];[NSFileManager.defaultManager removeItemAtPath:tmp error:nil];
-    e=CGEventCreate(NULL);CGPoint after=CGEventGetLocation(e);CFRelease(e);BOOL focus=front==NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier,pointerOK=CGPointEqualToPoint(pointer,after);assert(!NSApp.active&&focus&&pointerOK);
-    NSDictionary *report=@{@"frontmostPreserved":@(focus),@"pointerPreserved":@(pointerOK),@"testAppActivated":@(NSApp.active),@"realMessagesSent":@0,@"captures":@11,@"data":@"All names and messages are synthetic test fixtures",@"checks":@[@"empty/whitespace/control/maximum/overflow input",@"failed send preserves input",@"send invites then acceptance sends exact packet once",@"pending target isolation and synchronous notification reentry",@"cancel, refusal, disappearance, timeout, lock, disable and shutdown preserve draft",@"late connection cannot send cancelled packet",@"production lostPeer callback cancels pending message and preserves draft without starting network services",@"late production connected callback sends nothing after discovery loss",@"discovery loss preserves established connected sessions",@"newer draft never erased",@"nearby opt-in remembers enable and disable",@"long invitation keeps code",@"complete character animation",@"no guest key or main focus",@"separate peers with identical visit UUID",@"seen and return receipt actions",@"lock hiding and queued files",@"file duplicate and expiry",@"three guests and auto return",@"local character preserved"]};[[NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil] writeToFile:[shots stringByAppendingPathComponent:@"verification.json"] atomically:YES];puts("Native visit checks passed: 11 captures, focus/pointer preserved, simulated transport only.");
+    e=CGEventCreate(NULL);CGPoint after=CGEventGetLocation(e);CFRelease(e);BOOL focus=front==NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier,pointerOK=CGPointEqualToPoint(pointer,after);fprintf(stderr,"Visit focus check: active=%d focus=%d pointer=%d beforePID=%d afterPID=%d before=(%.0f,%.0f) after=(%.0f,%.0f)\n",NSApp.active,focus,pointerOK,front,NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier,pointer.x,pointer.y,after.x,after.y);assert(!NSApp.active&&focus&&pointerOK);
+    NSDictionary *report=@{@"frontmostPreserved":@(focus),@"pointerPreserved":@(pointerOK),@"testAppActivated":@(NSApp.active),@"realMessagesSent":@0,@"captures":@18,@"data":@"All names and messages are synthetic test fixtures",@"checks":@[@"empty/whitespace/control/maximum/overflow input",@"failed send preserves input",@"send invites then acceptance sends exact packet once",@"pending target isolation and synchronous notification reentry",@"cancel, refusal, disappearance, timeout, lock, disable and shutdown preserve draft",@"late connection cannot send cancelled packet",@"production lostPeer callback cancels pending message and preserves draft without starting network services",@"late production connected callback sends nothing after discovery loss",@"discovery loss preserves established connected sessions",@"newer draft never erased",@"nearby opt-in remembers enable and disable",@"long invitation keeps code",@"complete character animation",@"no guest key or main focus",@"separate peers with identical visit UUID",@"seen and return receipt actions",@"lock hiding and queued files",@"file duplicate and expiry",@"three guests and auto return",@"local character preserved",@"anchored click-through encounter, light, duel, crown, peaceful branch and reduce motion",@"host restore on finish and lock, exact reply draft and gift once",@"inbox survives without restored peer identity"]};[[NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:nil] writeToFile:[shots stringByAppendingPathComponent:@"verification.json"] atomically:YES];puts("Native visit checks passed: 18 captures, focus/pointer preserved, simulated transport only.");
 }}

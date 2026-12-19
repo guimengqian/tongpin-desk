@@ -113,6 +113,11 @@ static NSTimeInterval visitNow(){return NSDate.date.timeIntervalSince1970;}
     if(_invitation&&visitNow()>=_invitationDeadline)[self answerInvitation:NO];
     if([_ledger tick:visitNow()]){_status=@"未收到送达回执；对方可能已断线，请核对后重发。";[self notify];}
 }
+- (void)result:(NSString *)result visit:(NSString *)identifier peer:(NSString *)identifierPeer {
+    MCPeerID *peer=[self peerForID:identifierPeer];NSDictionary *packet=BDVisitDecode(BDVisitEncode(BDVisitResultReceipt(identifier,result)),visitNow(),nil);
+    if(!peer||!packet||![_session.connectedPeers containsObject:peer])return;
+    [_session sendData:BDVisitEncode(packet) toPeers:@[peer] withMode:MCSessionSendDataReliable error:nil];
+}
 - (void)browser:(MCNearbyServiceBrowser *)browser foundPeer:(MCPeerID *)peer withDiscoveryInfo:(NSDictionary *)info {
     dispatch_async(dispatch_get_main_queue(),^{if(browser!=self->_browser||![info[@"protocol"] isEqual:@"1"]||self->_ids.count>=32)return;[self identifier:peer];[self->_found addObject:peer];if(!self->_states[peer]||[self->_states[peer] isEqual:@"offline"])self->_states[peer]=@"nearby";[self notify];});
 }

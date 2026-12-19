@@ -34,27 +34,35 @@ int main(int argc,const char **argv) {@autoreleasepool{
     b.receive=^BOOL(NSDictionary *packet,NSString *peer){received=packet;receiverPeer=peer;return YES;};
     [a setEnabled:YES];[b setEnabled:YES];
     NSMutableArray *checks=[NSMutableArray new];NSString *failure=nil;
-    if(!waitFor(15,^{return find(a,bName)!=nil;}))failure=@"Two endpoints on this Mac did not discover each other within 15 seconds";
+    if(!waitFor(20,^{return find(a,bName)!=nil&&find(b,aName)!=nil;}))failure=@"Two endpoints on this Mac did not discover each other within 20 seconds";
     else{
         [checks addObject:@"real Bonjour discovery of own endpoint"];
         [a invitePeer:find(a,bName)[@"id"]];
-        if(!waitFor(15,^{return [find(a,bName)[@"state"] isEqual:@"connected"]&&[find(b,aName)[@"state"] isEqual:@"connected"];}))failure=@"Own endpoints did not establish an encrypted connection within 15 seconds";
+        if(!waitFor(35,^{return [find(a,bName)[@"state"] isEqual:@"connected"]&&[find(b,aName)[@"state"] isEqual:@"connected"];}))failure=@"Own endpoints did not establish an encrypted connection within the production invitation timeout";
         else{
             [checks addObject:@"six-digit code matched before accepting own endpoint"];
             [checks addObject:@"MCEncryptionRequired connection"];
-            NSDictionary *packet=BDVisitCreate(@"本机传输测试",@"dong",@"fight",@"这是本机两个测试端点的带话，不会投送给真实朋友。",NSDate.date.timeIntervalSince1970,nil);
+            NSDictionary *packet=BDVisitCreateEncounter(@"本机传输测试",@"dong",@"fight",@"这是本机两个测试端点的带话，不会投送给真实朋友。",@"coffee",@"crown",NSDate.date.timeIntervalSince1970,nil);
             if([a sendVisit:packet toPeer:find(a,bName)[@"id"]])sent++;
             if(!waitFor(5,^{return received!=nil&&[state(a) isEqual:@"delivered"];}))failure=@"Visit or delivered receipt was not received";
             else{
                 [checks addObject:@"real message and delivered receipt"];
-                [b receipt:@"seen" visit:received[@"id"] peer:receiverPeer];
+                if(![received[@"gift"] isEqual:@"coffee"]||![received[@"encounter"] isEqual:@"crown"])failure=@"Optional gift or encounter changed in transport";
+                else{
+                    [checks addObject:@"gift and encounter preserved by real transport"];
+                    [b receipt:@"gifted" visit:received[@"id"] peer:receiverPeer];
+                    [b result:@"peace" visit:received[@"id"] peer:receiverPeer];
+                    if(!waitFor(3,^{NSDictionary *entry=a.ledger.outgoing.firstObject;return [entry[@"claimed"] boolValue]&&[entry[@"result"] isEqual:@"peace"];}))failure=@"Gift or encounter result receipt was not received";
+                    else [checks addObject:@"real gift claim and peaceful encounter result receipts"];
+                }
+                if(!failure){[b receipt:@"seen" visit:received[@"id"] peer:receiverPeer];
                 if(!waitFor(3,^{return [state(a) isEqual:@"seen"];}))failure=@"Seen receipt was not received";
                 else{
                     [checks addObject:@"real seen receipt"];
                     [b receipt:@"returned" visit:received[@"id"] peer:receiverPeer];
                     if(!waitFor(3,^{return [state(a) isEqual:@"returned"];}))failure=@"Return receipt was not received";
                     else [checks addObject:@"real returned receipt"];
-                }
+                }}
             }
         }
     }

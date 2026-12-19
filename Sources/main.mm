@@ -7,6 +7,7 @@
 #import "DeskInput.h"
 #import "Characters.h"
 #import "VisitPanel.h"
+#import "CoWorkDesk.h"
 
 static NSString *const keyboardModeKey=@"BeagleDesk.KeyboardMode";
 static double uptime(){return NSProcessInfo.processInfo.systemUptime;}
@@ -27,6 +28,7 @@ static constexpr CGFloat defaultDeskWidth=150, minDeskWidth=90, maxDeskWidth=450
 @property(nonatomic,copy) void (^tapped)(NSPoint artPoint);
 @property(nonatomic,copy) void (^zoom)(CGFloat factor, NSPoint screenPoint, NSPoint fraction);
 @property(nonatomic) BOOL pressed;
+@property(nonatomic) BOOL meetingCovered;
 @property(nonatomic) BOOL zooming;
 - (void)recoverPointerAt:(double)now inside:(BOOL)inside buttons:(NSUInteger)buttons;
 @end
@@ -40,6 +42,7 @@ static constexpr CGFloat defaultDeskWidth=150, minDeskWidth=90, maxDeskWidth=450
 - (BOOL)isOpaque {return NO;}
 - (BOOL)acceptsFirstMouse:(NSEvent *)event {return YES;}
 - (void)drawRect:(NSRect)dirty {
+    if(_meetingCovered){CGContextClearRect(NSGraphicsContext.currentContext.CGContext,self.bounds);return;}
     CGContextRef g=NSGraphicsContext.currentContext.CGContext;
     CGContextClearRect(g,self.bounds);CGContextSaveGState(g);
     CGContextScaleCTM(g,self.bounds.size.width/artWidth,self.bounds.size.height/artHeight);
@@ -117,6 +120,7 @@ static constexpr CGFloat defaultDeskWidth=150, minDeskWidth=90, maxDeskWidth=450
 @implementation DeskApp {
     BDTaskPanel *_tasks;
     BDVisitPanel *_visits;
+    BDCoWorkDesk *_cowork;
     NSMutableArray<NSURL *> *_pendingVisits;
     BOOL _taskVisible,_visitVisible;
     BDDeskInput *_input;
@@ -170,6 +174,12 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
 }
 - (void)inputAccess:(id)sender {[_input requestAccess];}
 - (void)openVisits:(id)sender {[_visits open];}
+- (void)openVisitInbox:(id)sender {[_visits openInbox];}
+- (void)openCoWork:(id)sender {
+    if(_locked)return;
+    [self revealDesk];
+    [_cowork openNear:_panel.frame screen:_panel.screen ?: [self pointerScreen]];
+}
 - (void)openSettings:(id)sender {[_tasks openSettings];}
 - (void)exportPNG:(id)sender {
     NSSavePanel *save=NSSavePanel.savePanel;save.allowedFileTypes=@[@"png"];save.nameFieldStringValue=[BDCharacterName() stringByAppendingString:@"透明画面.png"];
@@ -211,6 +221,8 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
     [self item:@"键鼠同步 · 工位键盘" action:@selector(openKeyboard:) menu:_menu];
     [self item:@"交给桌宠办任务…" action:@selector(talk:) menu:_menu];
     [self item:@"串门带话…" action:@selector(openVisits:) menu:_menu];
+    [self item:@"朋友留言箱…" action:@selector(openVisitInbox:) menu:_menu];
+    [self item:@"专注搭档 · 一起开工…" action:@selector(openCoWork:) menu:_menu];
     [self item:@"模型与机器人设置…" action:@selector(openSettings:) menu:_menu];
     [self item:@"启用精确键鼠反馈…" action:@selector(inputAccess:) menu:_menu];
     for(Context ctx : {Context::Auto,Context::Write,Context::Review,Context::Meeting,Context::Rest}){
@@ -281,6 +293,9 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
 - (void)menuNeedsUpdate:(NSMenu *)menu {
     NSString *scene=contextName(_rhythm.context),*state=actionName(_rhythm.action);
     if(_scenes.selected!=Scene::Desk)scene=[self sceneTitle:_scenes.selected];
+    if(_cowork.active) {
+        scene=@"专注搭档";state=_cowork.paused?@"已暂停":_cowork.resting?@"一起休息":@"一起开工";
+    }
     for(NSMenuItem *item in _sceneMenu.itemArray) {
         if(item.action==@selector(chooseScene:))item.state=!_scenes.touring && item.tag==(NSInteger)_scenes.selected?NSControlStateValueOn:NSControlStateValueOff;
         if(item.action==@selector(tourScenes:))item.state=_scenes.touring?NSControlStateValueOn:NSControlStateValueOff;
@@ -290,6 +305,7 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
     for(NSMenuItem *entry in _characterMenu.itemArray)entry.state=[entry.representedObject isEqual:BDCharacterID()]?NSControlStateValueOn:NSControlStateValueOff;
     for(NSMenuItem *item in _menu.itemArray){
         if(item.action==@selector(openKeyboard:))item.state=_pose.keyboardSync?NSControlStateValueOn:NSControlStateValueOff;
+        if(item.action==@selector(openCoWork:))item.title=_cowork.menuTitle;
         if(item.action==@selector(inputAccess:))item.title=_input.monitoring?@"精确键鼠反馈已开启":@"启用精确键鼠反馈…";
         if(item.action==@selector(chooseContext:))item.state=item.tag==(NSInteger)_rhythm.context?NSControlStateValueOn:NSControlStateValueOff;
         if(item.action==@selector(toggle:))item.title=_hidden?@"展开工位":@"收起工位";
@@ -332,6 +348,29 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
     _pose.scene=_scenes.visible(now);_pose.sceneAge=_scenes.age(now);
     _pose.sceneRate=_scenes.rate(now);_pose.sceneEvent=_scenes.eventActive(now);
     _pose.caughtAge=_scenes.caught(now)?now-_scenes.eventSince:-1;
+    if([self coWorkRestVisual]) {
+        _pose.scene=Scene::Lounge;_pose.sceneAge=_cowork.restAge;
+        _pose.sceneRate=2;_pose.sceneEvent=false;_pose.caughtAge=-1;
+    }
+}
+- (BOOL)coWorkRestVisual {
+    BOOL taskBusy=[@[@"thinking",@"running"] containsObject:_taskState?:@""];
+    return _cowork.active && _cowork.resting && !_cowork.paused && !taskBusy &&
+        _play.trick==Trick::None && _play.round==Round::Off;
+}
+- (void)configureCoWork {
+    __weak DeskApp *weakSelf=self;
+    _cowork.willStart=^{
+        DeskApp *owner=weakSelf;if(!owner)return;
+        [owner revealDesk];[owner resetScene:uptime()];[owner endPlay:nil];[owner->_pressDesk interrupt];
+        owner->_rhythm.context=Context::Auto;owner->_expires=nil;
+    };
+    _cowork.changed=^{DeskApp *owner=weakSelf;if(owner){owner->_lastPaint=0;[owner refreshPlay:uptime()];}};
+    _cowork.notice=^(NSString *message){
+        DeskApp *owner=weakSelf;if(!owner)return;
+        owner->_sceneMessage=message;owner->_sceneMessageUntil=uptime()+3.5;[owner refreshPlay:uptime()];
+    };
+    _cowork.coffee=^{[weakSelf react:Trick::Coffee];};
 }
 - (void)resetScene:(double)now {
     _scenes.select(Scene::Desk,now);_sceneMessage=nil;_sceneMessageUntil=0;
@@ -339,6 +378,7 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
 }
 - (void)chooseScene:(NSMenuItem *)sender {
     if(_locked)return;
+    [_cowork pause];
     double now=uptime();
     _play.clear();[_pressDesk interrupt];[self revealDesk];
     Scene next=(Scene)sender.tag;
@@ -348,6 +388,7 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
 }
 - (void)tourScenes:(id)sender {
     if(_locked)return;
+    [_cowork pause];
     _play.clear();[_pressDesk interrupt];[self revealDesk];
     double now=uptime();_scenes.tour(now);
     _sceneMessage=@"下班节目，轮着来。";_sceneMessageUntil=now+2.5;
@@ -412,7 +453,10 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
     r=[self clamp:r screen:screen];
     if(!NSEqualRects(r,_hudPanel.frame))[_hudPanel setFrame:r display:NO];
 }
-- (void)panelMoved:(NSNotification *)note {[self layoutHUD];}
+- (void)panelMoved:(NSNotification *)note {
+    [self layoutHUD];
+    [_cowork followDesk:_panel.frame screen:_panel.screen ?: [self pointerScreen]];
+}
 - (void)syncPlay:(double)now {
     _pose.trick=_play.trick;_pose.round=_play.round;_pose.sticker=_play.collection.worn;
     _pose.playAge=std::max(0.,now-_play.since);
@@ -468,6 +512,7 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
 }
 - (void)openPress:(id)sender {
     if (_locked) return;
+    [_cowork pause];
     [self resetScene:uptime()];[self revealDesk]; [self endPlay:nil];
     [_pressDesk interrupt];
     [_pressDesk openNear:_panel.frame screen:_panel.screen ?: [self pointerScreen]];
@@ -523,6 +568,7 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
 }
 - (void)startRound:(id)sender {
     if(_locked || _play.round!=Round::Off)return;
+    [_cowork pause];
     [self revealDesk];
     double now=uptime();
     [self resetScene:now];
@@ -596,6 +642,7 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
     if(!NSEqualRects(frame,_panel.frame)){
         [_panel setFrame:frame display:YES];_view.needsDisplay=YES;
         [self layoutHUD];
+        [_cowork followDesk:_panel.frame screen:screen];
     }
     [self savePosition];
 }
@@ -611,10 +658,11 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
 }
 - (void)toggle:(id)sender {
     if(_hidden){[self revealDesk];return;}
-    _hidden=YES;[_pressDesk hide];[self endPlay:nil];[self showIfNeeded];
+    _hidden=YES;[_cowork hide];[_pressDesk hide];[self endPlay:nil];[self showIfNeeded];
 }
 - (void)quit:(id)sender {[NSApp terminate:nil];}
 - (void)setContext:(Context)ctx minutes:(int)minutes {
+    [_cowork pause];
     [self resetScene:uptime()];
     [self endPlay:nil];
     [_pressDesk interrupt];
@@ -632,7 +680,7 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
     if(!_locked&&!_commandOpen)[self recordSwitch];
 }
 - (void)recordSwitch {_rhythm.applicationChanged(uptime());}
-- (void)lock:(NSNotification *)note {_locked=YES;[_visits setLocked:YES];[_input reset];[_pressDesk hide];[self endPlay:nil];[self showIfNeeded];}
+- (void)lock:(NSNotification *)note {_locked=YES;[_cowork hide];[_visits setLocked:YES];[_input reset];[_pressDesk hide];[self endPlay:nil];[self showIfNeeded];}
 - (void)wake:(NSNotification *)note {
     _locked=NO;[_visits setLocked:NO];_rhythm.reset(currentSample(),uptime(),true);
     _lastTick=uptime();[self showIfNeeded];[self tick];
@@ -645,7 +693,7 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
     bool hit=false;
     if(NSPointInRect(pt,bounds)){
         NSPoint artPoint=NSMakePoint(pt.x*1280/NSWidth(bounds),pt.y*960/NSHeight(bounds));
-        hit=deskHitAt(_view.pose,_mask,artPoint);
+        hit=!_view.meetingCovered&&deskHitAt(_view.pose,_mask,artPoint);
     }
     if(_panel.ignoresMouseEvents==hit)_panel.ignoresMouseEvents=!hit;
 }
@@ -654,6 +702,7 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
     if(_expires && _expires.timeIntervalSinceNow<=0){_expires=nil;_rhythm.context=Context::Auto;}
     if(_hidden)return;
     double now=uptime(),dt=now-_lastTick;_lastTick=now;
+    [_cowork tick:now];
     Sample sample=currentSample();
     uint32_t keys=_rhythm.initialized?sample.keys-_rhythm.keys:0;
     uint32_t scrolls=_rhythm.initialized?sample.scrolls-_rhythm.scrolls:0;
@@ -661,7 +710,9 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
     BOOL reduce=NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion;
     bool motionChanged=_pose.reducedMotion!=bool(reduce);
     BOOL taskBusy=[@[@"thinking",@"running"] containsObject:_taskState?:@""];
-    _pose.advance(taskBusy?Action::Type:action,taskBusy?6:_rhythm.speed,dt,keys,scrolls,reduce);
+    Action visibleAction=taskBusy?Action::Type:[self coWorkRestVisual]?Action::Rest:action;
+    BOOL visibleActionChanged=_pose.action!=visibleAction;
+    _pose.advance(visibleAction,taskBusy?6:_rhythm.speed,dt,keys,scrolls,reduce);
     _pose.keyCode=_input.lastKey;
     _pose.keyAge=_input.lastKeyAt>0?now-_input.lastKeyAt:(keys?0:_pose.keyAge+dt);
     _pose.leftMouse=_input.leftDown;_pose.rightMouse=_input.rightDown;
@@ -698,7 +749,7 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
                      oldStage!=workGestureStage(_pose.trick,_pose.playAge);
     double interval=_scenes.selected!=Scene::Desk ? .07 : action==Action::Type ? .07 : action==Action::Away ? .65 : .16;
     bool movingProp=!reduce && (_play.trick!=Trick::None || _play.round==Round::Flight);
-    if(sceneChanged || movingProp || workChanged || (_pose.workAge>=0 && !reduce) || playChanged || old!=action || motionChanged || keys || scrolls || (!reduce && now-_lastPaint>=interval) || _lastPaint==0){
+    if(sceneChanged || visibleActionChanged || movingProp || workChanged || (_pose.workAge>=0 && !reduce) || playChanged || old!=action || motionChanged || keys || scrolls || (!reduce && now-_lastPaint>=interval) || _lastPaint==0){
         _view.pose=_pose;_view.needsDisplay=YES;_lastPaint=now;
         _mask=deskBitmap(180,_pose);
     }
@@ -720,8 +771,11 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
     _tasks.visibilityChanged=^(BOOL visible){DeskApp *owner=taskSelf;if(owner){owner->_taskVisible=visible;owner->_commandOpen=owner->_taskVisible||owner->_visitVisible;if(visible)[owner->_pressDesk interrupt];}};
     _tasks.activityChanged=^(NSString *state){DeskApp *owner=taskSelf;if(owner){owner->_taskState=state;owner->_lastPaint=0;}};
     _visits=[BDVisitPanel new];
+    _cowork=[[BDCoWorkDesk alloc] initWithDefaults:prefs()];
     _visits.previousApp=^{DeskApp *owner=taskSelf;return owner?owner->_previousApp:nil;};
     _visits.petSnapshot=^{DeskApp *owner=taskSelf;return owner?@{@"character":BDCharacterID(),@"scene":[NSString stringWithUTF8String:sceneKey(owner->_scenes.selected)]}:@{};};
+    _visits.petPresentation=^{DeskApp *owner=taskSelf;if(!owner||owner->_hidden||owner->_locked||!owner->_panel.visible||owner->_play.round!=Round::Off)return @{};NSBitmapImageRep *bitmap=deskBitmap((int)NSWidth(owner->_panel.frame)*2,owner->_view.pose);NSImage *image=[[NSImage alloc] initWithSize:bitmap.size];[image addRepresentation:bitmap];return @{@"frame":[NSValue valueWithRect:owner->_panel.frame],@"image":image,@"character":BDCharacterID()};};
+    _visits.hostCovered=^(BOOL covered){DeskApp *owner=taskSelf;if(owner){owner->_view.meetingCovered=covered;owner->_view.needsDisplay=YES;if(covered)owner->_panel.ignoresMouseEvents=YES;}};
     _visits.visibilityChanged=^(BOOL visible){DeskApp *owner=taskSelf;if(owner){owner->_visitVisible=visible;owner->_commandOpen=owner->_taskVisible||owner->_visitVisible;if(visible)[owner->_pressDesk interrupt];}};
     NSMenu *main=[NSMenu new];NSMenuItem *edit=[NSMenuItem new];NSMenu *editMenu=[[NSMenu alloc] initWithTitle:@"编辑"];edit.submenu=editMenu;[main addItem:edit];
     for(NSArray *entry in @[@[@"撤销",@"undo:",@"z"],@[@"剪切",@"cut:",@"x"],@[@"复制",@"copy:",@"c"],@[@"粘贴",@"paste:",@"v"],@[@"全选",@"selectAll:",@"a"]])[editMenu addItemWithTitle:entry[0] action:NSSelectorFromString(entry[1]) keyEquivalent:entry[2]];
@@ -747,6 +801,7 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
     _pressDesk=[[PressDesk alloc] initWithDefaults:prefs()];
     _pressDesk.changed=^{[weakSelf syncPaper];};[self syncPaper];
     [self buildHUD];
+    [self configureCoWork];
     _view.tapped=^(NSPoint p){[weakSelf tapArt:p];};
     _view.zoom=^(CGFloat factor,NSPoint anchor,NSPoint fraction){
         DeskApp *app=weakSelf;
@@ -776,7 +831,7 @@ static NSUserDefaults *prefs(){return NSUserDefaults.standardUserDefaults;}
     _timer=[NSTimer timerWithTimeInterval:.085 repeats:YES block:^(NSTimer *t){[weakSelf tick];}];_timer.tolerance=.012;
     [NSRunLoop.mainRunLoop addTimer:_timer forMode:NSRunLoopCommonModes];
 }
-- (void)applicationWillTerminate:(NSNotification *)note { [_pressDesk interrupt];[_tasks shutdown];[_visits shutdown];[_input stop]; }
+- (void)applicationWillTerminate:(NSNotification *)note { [_cowork hide];[_pressDesk interrupt];[_tasks shutdown];[_visits shutdown];[_input stop]; }
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)sender hasVisibleWindows:(BOOL)flag {
     [self revealDesk];[self showIfNeeded];return YES;
 }

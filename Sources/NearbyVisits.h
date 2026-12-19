@@ -17,6 +17,7 @@
 - (void)answerInvitation:(BOOL)accept;
 - (NSString *)sendVisit:(NSDictionary *)packet toPeer:(NSString *)identifier;
 - (void)receipt:(NSString *)kind visit:(NSString *)identifier peer:(NSString *)peer;
+- (void)result:(NSString *)result visit:(NSString *)identifier peer:(NSString *)peer;
 - (void)tick;
 - (void)stop;
 @end
